@@ -1,0 +1,9 @@
+CREATE DATABASE nova_auth_service;
+CREATE DATABASE nova_user_service;
+CREATE DATABASE nova_product_service;
+CREATE DATABASE nova_store_service;
+CREATE DATABASE nova_order_service;
+CREATE DATABASE nova_payment_service;
+CREATE DATABASE nova_delivery_service;
+CREATE DATABASE nova_admin_service;
+CREATE DATABASE nova_notification_service;
