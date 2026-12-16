@@ -1,0 +1,384 @@
+services:
+  nova-auth-service:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      printf "@Fiandriananaprime:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$$NODE_AUTH_TOKEN" > /root/.npmrc &&
+      npm install;
+      install_status=$$?;
+      rm -f /root/.npmrc;
+      unset NODE_AUTH_TOKEN;
+      [ "$$install_status" -eq 0 ] || exit "$$install_status";
+      npm run dev
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      REDIS_URL: redis://redis:6379
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+      PRODUCT_GRPC_HOST: nova-product-service
+      PRODUCT_GRPC_PORT: 50051
+    volumes:
+      - type: bind
+        source: ../nova_auth_service
+        target: /app
+      - type: volume
+        source: nova-auth-service-node-modules
+        target: /app/node_modules
+
+  nova-user-service:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      printf "@Fiandriananaprime:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$$NODE_AUTH_TOKEN" > /root/.npmrc &&
+      npm install;
+      install_status=$$?;
+      rm -f /root/.npmrc;
+      unset NODE_AUTH_TOKEN;
+      [ "$$install_status" -eq 0 ] || exit "$$install_status";
+      npm run dev
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+      PRODUCT_GRPC_PORT: 50051
+    volumes:
+      - type: bind
+        source: ../Nova_user_service
+        target: /app
+      - type: volume
+        source: nova-user-service-node-modules
+        target: /app/node_modules
+
+  nova-product-service:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      printf "@Fiandriananaprime:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$$NODE_AUTH_TOKEN" > /root/.npmrc &&
+      npm install;
+      install_status=$$?;
+      rm -f /root/.npmrc;
+      unset NODE_AUTH_TOKEN;
+      [ "$$install_status" -eq 0 ] || exit "$$install_status";
+      npm run dev
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+    volumes:
+      - type: bind
+        source: ../Nova_product_service
+        target: /app
+      - type: volume
+        source: nova-product-service-node-modules
+        target: /app/node_modules
+
+  nova-store-service:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      printf "@Fiandriananaprime:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$$NODE_AUTH_TOKEN" > /root/.npmrc &&
+      npm install;
+      install_status=$$?;
+      rm -f /root/.npmrc;
+      unset NODE_AUTH_TOKEN;
+      [ "$$install_status" -eq 0 ] || exit "$$install_status";
+      npm run dev
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+    volumes:
+      - type: bind
+        source: ../Nova_store_service
+        target: /app
+      - type: volume
+        source: nova-store-service-node-modules
+        target: /app/node_modules
+
+  nova-admin-service:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      printf "@Fiandriananaprime:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$$NODE_AUTH_TOKEN" > /root/.npmrc &&
+      npm install;
+      install_status=$$?;
+      rm -f /root/.npmrc;
+      unset NODE_AUTH_TOKEN;
+      [ "$$install_status" -eq 0 ] || exit "$$install_status";
+      npm run dev
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+    volumes:
+      - type: bind
+        source: ../nova_admin_service
+        target: /app
+      - type: volume
+        source: nova-admin-service-node-modules
+        target: /app/node_modules
+
+  nova-notification-service:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      printf "@Fiandriananaprime:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$$NODE_AUTH_TOKEN" > /root/.npmrc &&
+      npm install;
+      install_status=$$?;
+      rm -f /root/.npmrc;
+      unset NODE_AUTH_TOKEN;
+      [ "$$install_status" -eq 0 ] || exit "$$install_status";
+      npm run dev
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+    volumes:
+      - type: bind
+        source: ../Nova_notification_service
+        target: /app
+      - type: volume
+        source: nova-notification-service-node-modules
+        target: /app/node_modules
+
+  nova-mock-mobile-provider:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      npm ci && npm run build && npm run db:migrate && npm run dev
+    environment:
+      NODE_ENV: development
+      PORT: 4010
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/mock_mobile_provider
+      USER_AUTH_SECRET: ${USER_AUTH_SECRET}
+      MAX_BALANCE: ${MAX_BALANCE}
+      MOCK_PROVIDER_API_KEY: ${MOCK_PROVIDER_API_KEY}
+      MVOLA_MSISDN_PREFIXES: ${MVOLA_MSISDN_PREFIXES}
+      ORANGE_MONEY_MSISDN_PREFIXES: ${ORANGE_MONEY_MSISDN_PREFIXES}
+      USER_FRONTEND_ORIGINS: http://localhost:${BUYER_FRONTEND_PORT},http://localhost:${MOCK_WALLET_PORT}
+      ADMIN_FRONTEND_ORIGINS: http://localhost:${ADMIN_FRONTEND_PORT}
+      PUBLIC_BASE_URL: http://localhost:${MOCK_PROVIDER_PORT}
+      MOCK_ADMIN_TOKEN: ${MOCK_ADMIN_TOKEN}
+      MVOLA_CLIENT_KEY: ${MVOLA_CLIENT_KEY}
+      MVOLA_CLIENT_SECRET: ${MVOLA_CLIENT_SECRET}
+      ORANGE_BASIC_AUTH: ${ORANGE_BASIC_AUTH}
+      CALLBACK_ALLOWED_HOSTS: ${CALLBACK_ALLOWED_HOSTS}
+    volumes:
+      - type: bind
+        source: ../MockProvider/mock-mobile-money-service
+        target: /app
+      - type: volume
+        source: nova-mock-mobile-provider-node-modules
+        target: /app/node_modules
+
+  nova-api-gateway:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      printf "@Fiandriananaprime:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$$NODE_AUTH_TOKEN" > /root/.npmrc &&
+      npm install;
+      install_status=$$?;
+      rm -f /root/.npmrc;
+      unset NODE_AUTH_TOKEN;
+      [ "$$install_status" -eq 0 ] || exit "$$install_status";
+      npm run dev
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      REDIS_URL: redis://redis:6379
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+    volumes:
+      - type: bind
+        source: ../NovaApiGateway
+        target: /app
+      - type: volume
+        source: nova-api-gateway-node-modules
+        target: /app/node_modules
+
+  nova-buyer-frontend:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      printf "@Fiandriananaprime:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$$NODE_AUTH_TOKEN" > /root/.npmrc &&
+      npm install;
+      install_status=$$?;
+      rm -f /root/.npmrc;
+      unset NODE_AUTH_TOKEN;
+      [ "$$install_status" -eq 0 ] || exit "$$install_status";
+      npm run dev -- --host 0.0.0.0 --port 80
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      VITE_API_URL: http://localhost:${GATEWAY_PORT}
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+    volumes:
+      - type: bind
+        source: ../Nova-Market-Buyer
+        target: /app
+      - type: volume
+        source: nova-buyer-frontend-node-modules
+        target: /app/node_modules
+
+  nova-seller-frontend:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      printf "@Fiandriananaprime:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$$NODE_AUTH_TOKEN" > /root/.npmrc &&
+      npm install;
+      install_status=$$?;
+      rm -f /root/.npmrc;
+      unset NODE_AUTH_TOKEN;
+      [ "$$install_status" -eq 0 ] || exit "$$install_status";
+      npm run dev -- --host 0.0.0.0 --port 80
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      VITE_API_URL: http://localhost:${GATEWAY_PORT}
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+    volumes:
+      - type: bind
+        source: ../Nova-Market-Seller
+        target: /app
+      - type: volume
+        source: nova-seller-frontend-node-modules
+        target: /app/node_modules
+
+  nova-admin-frontend:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      printf "@Fiandriananaprime:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=%s\n" "$$NODE_AUTH_TOKEN" > /root/.npmrc &&
+      npm install;
+      install_status=$$?;
+      rm -f /root/.npmrc;
+      unset NODE_AUTH_TOKEN;
+      [ "$$install_status" -eq 0 ] || exit "$$install_status";
+      npm run dev -- --host 0.0.0.0 --port 80
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      VITE_API_URL: http://localhost:${GATEWAY_PORT}
+      NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+    volumes:
+      - type: bind
+        source: ../Nova-Market-Admin
+        target: /app
+      - type: volume
+        source: nova-admin-frontend-node-modules
+        target: /app/node_modules
+
+  mock-wallet:
+    image: node:22-alpine
+    build: null
+    working_dir: /app
+    entrypoint: ["sh", "-lc"]
+    command: >
+      npm ci && npm run dev -- --host 0.0.0.0 --port 80
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      VITE_API_URL: http://localhost:${MOCK_PROVIDER_PORT}
+    volumes:
+      - type: bind
+        source: ../frontProvider
+        target: /app
+      - type: volume
+        source: mock-wallet-node-modules
+        target: /app/node_modules
+
+  nova-order-service:
+    image: maven:3.9-eclipse-temurin-17
+    build: null
+    working_dir: /app
+    entrypoint: ["bash", "-lc"]
+    command: >
+      chmod +x mvnw && ./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="-Dspring.devtools.restart.enabled=true -Dspring.devtools.livereload.enabled=true"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DEVTOOLS_RESTART_ENABLED: "true"
+      SPRING_DEVTOOLS_LIVERELOAD_ENABLED: "true"
+    volumes:
+      - type: bind
+        source: ../Nova_order_service
+        target: /app
+      - type: volume
+        source: nova-order-service-m2
+        target: /root/.m2
+
+  nova-payment-service:
+    image: maven:3.9-eclipse-temurin-17
+    build: null
+    working_dir: /app
+    entrypoint: ["bash", "-lc"]
+    command: >
+      chmod +x mvnw && ./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="-Dspring.devtools.restart.enabled=true -Dspring.devtools.livereload.enabled=true"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DEVTOOLS_RESTART_ENABLED: "true"
+      SPRING_DEVTOOLS_LIVERELOAD_ENABLED: "true"
+    volumes:
+      - type: bind
+        source: ../Nova_payment_service
+        target: /app
+      - type: volume
+        source: nova-payment-service-m2
+        target: /root/.m2
+
+  nova-delivery-service:
+    image: maven:3.9-eclipse-temurin-17
+    build: null
+    working_dir: /app
+    entrypoint: ["bash", "-lc"]
+    command: >
+      chmod +x mvnw && ./mvnw spring-boot:run -Dspring-boot.run.jvmArguments="-Dspring.devtools.restart.enabled=true -Dspring.devtools.livereload.enabled=true"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DEVTOOLS_RESTART_ENABLED: "true"
+      SPRING_DEVTOOLS_LIVERELOAD_ENABLED: "true"
+    volumes:
+      - type: bind
+        source: ../Nova_delivery_service
+        target: /app
+      - type: volume
+        source: nova-delivery-service-m2
+        target: /root/.m2
+
+volumes:
+  nova-auth-service-node-modules:
+  nova-user-service-node-modules:
+  nova-product-service-node-modules:
+  nova-store-service-node-modules:
+  nova-admin-service-node-modules:
+  nova-notification-service-node-modules:
+  nova-api-gateway-node-modules:
+  nova-buyer-frontend-node-modules:
+  nova-seller-frontend-node-modules:
+  nova-admin-frontend-node-modules:
+  nova-order-service-m2:
+  nova-payment-service-m2:
+  nova-delivery-service-m2:
+  nova-mock-mobile-provider-node-modules:
+  mock-wallet-node-modules:

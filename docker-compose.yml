@@ -1,3 +1,7 @@
+x-node-build: &node-build
+  args:
+    NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -16,7 +20,8 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d nova_auth_service"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      start_period: 30s
+      retries: 30
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
@@ -51,25 +56,39 @@ services:
       retries: 10
 
   nova-auth-service:
-    build: ../nova-auth-service
+    build:
+      context: ../nova_auth_service
+      <<: *node-build
     container_name: nova-auth-service
     restart: unless-stopped
     environment:
       PORT: 3001
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/nova_auth_service
+      REDIS_URL: redis://redis:6379
+      USER_SERVICE: http://nova-user-service:3002
+      RABBITMQ_URL: ${RABBITMQ_URL}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY}
     ports:
       - "${AUTH_PORT}:3001"
     depends_on:
       postgres:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
   nova-user-service:
-    build: ../Nova_user_service
+    build:
+      context: ../Nova_user_service
+      <<: *node-build
     container_name: nova-user-service
     restart: unless-stopped
     environment:
       PORT: 3002
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/nova_user_service
+      PRODUCT_GRPC_HOST: nova-product-service
+      PRODUCT_GRPC_PORT: 50051
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
     ports:
       - "${USER_PORT}:3002"
     depends_on:
@@ -77,25 +96,36 @@ services:
         condition: service_healthy
 
   nova-product-service:
-    build: ../Nova_product_service
+    build:
+      context: ../Nova_product_service
+      <<: *node-build
     container_name: nova-product-service
     restart: unless-stopped
     environment:
       PORT: 3003
+      PRODUCT_GRPC_PORT: 50051
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/nova_product_service
+      RABBITMQ_URL: ${RABBITMQ_URL}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
     ports:
       - "${PRODUCT_PORT}:3003"
     depends_on:
       postgres:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
   nova-store-service:
-    build: ../Nova_store_service
+    build:
+      context: ../Nova_store_service
+      <<: *node-build
     container_name: nova-store-service
     restart: unless-stopped
     environment:
       PORT: 3004
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/nova_store_service
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
     ports:
       - "${STORE_PORT}:3004"
     depends_on:
@@ -115,6 +145,11 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      PRODUCT_GRPC_HOST: nova-product-service
+      PRODUCT_GRPC_PORT: 50051
+      PAYMENT_SERVICE_URL: http://nova-payment-service:3006
+      DELIVERY_SERVICE_URL: http://nova-delivery-service:3007
     ports:
       - "${ORDER_PORT}:3005"
     depends_on:
@@ -136,12 +171,31 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      ORDER_SERVICE_BASE_URL: http://nova-order-service:3005/api
+      MOBILE_PROVIDER_BASE_URL: http://nova-mock-mobile-provider:4010
+      MOBILE_PROVIDER_API_KEY: ${MOCK_PROVIDER_API_KEY}
+      MOBILE_PROVIDER_PAYOUT_CALLBACK_URL: http://nova-payment-service:3006/internal/webhooks/mock-payout
+      MVOLA_CALLBACK_TOKEN: ${MVOLA_CALLBACK_TOKEN}
+      MVOLA_CALLBACK_URL: http://nova-payment-service:3006/webhooks/mvola/${MVOLA_CALLBACK_TOKEN}
+      MVOLA_MERCHANT_MSISDN: 0343500001
+      ORANGE_MONEY_MERCHANT_MSISDN: 0321234567
+      ORANGE_MONEY_NOTIFICATION_URL: http://nova-payment-service:3006/webhooks/orange-money
+      ORANGE_MONEY_RETURN_URL: http://localhost:${GATEWAY_PORT}/checkout/complete
+      ORANGE_MONEY_CANCEL_URL: http://localhost:${GATEWAY_PORT}/checkout/cancelled
+      SMS_WEBHOOK_URL: http://nova-mock-mobile-provider:4010
+      SMS_API_KEY: ${MOCK_PROVIDER_API_KEY}
+      OTP_SECRET: ${OTP_SECRET}
+      PAYOUT_ENCRYPTION_KEY: ${PAYOUT_ENCRYPTION_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
     ports:
       - "${PAYMENT_PORT}:3006"
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      nova-mock-mobile-provider:
         condition: service_healthy
 
   nova-delivery-service:
@@ -159,6 +213,8 @@ services:
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      ORDER_SERVICE_BASE_URL: http://nova-order-service:3005/api
     ports:
       - "${DELIVERY_PORT}:3007"
     depends_on:
@@ -170,12 +226,18 @@ services:
         condition: service_healthy
 
   nova-admin-service:
-    build: ../nova_admin_service
+    build:
+      context: ../nova_admin_service
+      <<: *node-build
     container_name: nova-admin-service
     restart: unless-stopped
     environment:
       PORT: 3008
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/nova_admin_service
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      AUTH_SERVICE_URL: http://nova-auth-service:3001
+      STORE_SERVICE_URL: http://nova-store-service:3004
+      FIREBASE_STORAGE_BUCKET: ${FIREBASE_STORAGE_BUCKET:-}
     ports:
       - "${ADMIN_SERVICE_PORT}:3008"
     depends_on:
@@ -183,20 +245,79 @@ services:
         condition: service_healthy
 
   nova-notification-service:
-    build: ../Nova_notification_service
+    build:
+      context: ../Nova_notification_service
+      <<: *node-build
     container_name: nova-notification-service
     restart: unless-stopped
     environment:
       PORT: 3009
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/nova_notification_service
+      RABBITMQ_URL: ${RABBITMQ_URL}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE}
+      RABBITMQ_EMAIL_QUEUE: ${RABBITMQ_EMAIL_QUEUE}
+      RABBITMQ_PHONE_QUEUE: ${RABBITMQ_PHONE_QUEUE}
+      RABBITMQ_PUSH_QUEUE: ${RABBITMQ_PUSH_QUEUE}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SMTP_FROM: ${SMTP_FROM}
+      SMS_WEBHOOK_URL: http://nova-mock-mobile-provider:4010/__mock/verification/sendVerification
+      MOCK_PROVIDER_API_KEY: ${MOCK_PROVIDER_API_KEY}
+      SERVICE_VERSION: 1.0.0
+      GIT_COMMIT: ${GIT_COMMIT}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
     ports:
       - "${NOTIFICATION_PORT}:3009"
     depends_on:
       postgres:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      nova-mock-mobile-provider:
+        condition: service_healthy
+
+  nova-mock-mobile-provider:
+    build:
+      context: ../MockProvider/mock-mobile-money-service
+      dockerfile: ../../Nova_infrastructure/docker/mock-mobile-provider.Dockerfile
+    container_name: nova-mock-mobile-provider
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 4010
+      HOST: 0.0.0.0
+      LOG_LEVEL: info
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/mock_mobile_provider
+      USER_AUTH_SECRET: ${USER_AUTH_SECRET}
+      MAX_BALANCE: ${MAX_BALANCE}
+      MOCK_PROVIDER_API_KEY: ${MOCK_PROVIDER_API_KEY}
+      MVOLA_MSISDN_PREFIXES: ${MVOLA_MSISDN_PREFIXES}
+      ORANGE_MONEY_MSISDN_PREFIXES: ${ORANGE_MONEY_MSISDN_PREFIXES}
+      USER_FRONTEND_ORIGINS: http://localhost:${BUYER_FRONTEND_PORT},http://localhost:${MOCK_WALLET_PORT}
+      ADMIN_FRONTEND_ORIGINS: http://localhost:${ADMIN_FRONTEND_PORT}
+      PUBLIC_BASE_URL: http://localhost:${MOCK_PROVIDER_PORT}
+      MOCK_ADMIN_TOKEN: ${MOCK_ADMIN_TOKEN}
+      MVOLA_CLIENT_KEY: ${MVOLA_CLIENT_KEY}
+      MVOLA_CLIENT_SECRET: ${MVOLA_CLIENT_SECRET}
+      ORANGE_BASIC_AUTH: ${ORANGE_BASIC_AUTH}
+      CALLBACK_ALLOWED_HOSTS: ${CALLBACK_ALLOWED_HOSTS}
+    ports:
+      - "${MOCK_PROVIDER_PORT}:4010"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   nova-api-gateway:
-    build: ../NovaApiGateway
+    build:
+      context: ../NovaApiGateway
+      <<: *node-build
     container_name: nova-api-gateway
     restart: unless-stopped
     environment:
@@ -204,7 +325,9 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       LOG_LEVEL: info
-      COOKIE_SECRET: change-me-in-production
+      COOKIE_SECRET: ${COOKIE_SECRET}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN}
+      REDIS_URL: redis://redis:6379
       AUTH_SERVICE_URL: http://nova-auth-service:3001
       USER_SERVICE_URL: http://nova-user-service:3002
       PRODUCT_SERVICE_URL: http://nova-product-service:3003
@@ -214,25 +337,66 @@ services:
       DELIVERY_SERVICE_URL: http://nova-delivery-service:3007
       ADMIN_SERVICE_URL: http://nova-admin-service:3008
       NOTIFICATION_SERVICE_URL: http://nova-notification-service:3009
-      CLIENT_FRONTEND_URL: http://localhost:5173
-      SELLER_FRONTEND_URL: http://localhost:5174
-      ADMIN_FRONTEND_URL: http://localhost:5175
+      CLIENT_FRONTEND_URL: http://localhost:${BUYER_FRONTEND_PORT}
+      SELLER_FRONTEND_URL: http://localhost:${SELLER_FRONTEND_PORT}
+      ADMIN_FRONTEND_URL: http://localhost:${ADMIN_FRONTEND_PORT}
     ports:
       - "${GATEWAY_PORT}:3000"
     depends_on:
       nova-auth-service:
         condition: service_started
+      redis:
+        condition: service_healthy
       nova-user-service:
         condition: service_started
       nova-product-service:
         condition: service_started
       nova-store-service:
         condition: service_started
+      nova-order-service:
+        condition: service_started
+      nova-payment-service:
+        condition: service_started
+      nova-delivery-service:
+        condition: service_started
+      nova-admin-service:
+        condition: service_started
+      nova-notification-service:
+        condition: service_started
+
+  nova-buyer-frontend:
+    build:
+      context: ../Nova-Market-Buyer
+      dockerfile: ../Nova_infrastructure/docker/buyer-frontend.Dockerfile
+      args:
+        VITE_API_URL: http://localhost:${GATEWAY_PORT}
+    container_name: nova-buyer-frontend
+    restart: unless-stopped
+    ports:
+      - "${BUYER_FRONTEND_PORT}:80"
+    depends_on:
+      nova-api-gateway:
+        condition: service_started
+
+  mock-wallet:
+    build:
+      context: ../frontProvider
+      dockerfile: ../Nova_infrastructure/docker/mock-wallet.Dockerfile
+      args:
+        VITE_API_URL: http://localhost:${MOCK_PROVIDER_PORT}
+    container_name: nova-mock-wallet
+    restart: unless-stopped
+    ports:
+      - "${MOCK_WALLET_PORT}:80"
+    depends_on:
+      nova-mock-mobile-provider:
+        condition: service_healthy
 
   nova-seller-frontend:
     build:
       context: ../Nova-Market-Seller
       args:
+        NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
         VITE_API_URL: http://localhost:${GATEWAY_PORT}
     container_name: nova-seller-frontend
     restart: unless-stopped
@@ -246,6 +410,7 @@ services:
     build:
       context: ../Nova-Market-Admin
       args:
+        NODE_AUTH_TOKEN: ${NODE_AUTH_TOKEN}
         VITE_API_URL: http://localhost:${GATEWAY_PORT}
     container_name: nova-admin-frontend
     restart: unless-stopped
