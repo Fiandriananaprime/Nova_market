@@ -113,7 +113,7 @@ See [docs/architecture](./docs/architecture/overview.md) for detailed flows.
 |---|---|---|
 | Buyer (`Nova-Market-Buyer`) | http://localhost:5173 | React 19, TypeScript, Vite 8, Tailwind 4, React Router 7 |
 | Seller (`Nova_Market_Seller`) | http://localhost:5174 | React 19, TypeScript, Vite 8, Tailwind 4 |
-| Admin (`Nova_Market`) | http://localhost:5175 | React 19, TypeScript, Vite 8, Tailwind 4, Firebase |
+| Admin (`Nova_Market_admin`) | http://localhost:5175 | React 19, TypeScript, Vite 8, Tailwind 4, Firebase |
 | MockMobileProvider (`MockMobileProvider`) | http://localhost:4010 | Node 20+, TypeScript, Fastify, PostgreSQL |
 | MockWallet (`MockWallet`) | http://localhost:5176 | React/Vite frontend for the mock provider |
 | `novamarket-service-core` | internal npm library | Shared health/readiness/version/metrics endpoints |
@@ -218,7 +218,7 @@ foreign keys are created. The local init script (`postgres/init.sql`) creates:
 
 ## One-command setup
 
-From `nova_infrastructure` (or its parent folder, placing repos beside it):
+The infrastructure GitHub repository is `Nova_market`, but the local directory must be named `Nova_infrastructure` because Compose resolves the custom Dockerfile paths relative to that directory. Clone its development branch as `git clone --branch dev https://github.com/Fiandriananaprime/Nova_market.git Nova_infrastructure`, then run setup from that directory (or its parent folder, placing service repositories beside it):
 
 ```powershell
 # Windows PowerShell: clones missing repositories, generates .env + per-service .env files
@@ -235,7 +235,7 @@ From `nova_infrastructure` (or its parent folder, placing repos beside it):
 ```
 
 The setup script:
-1. Clones missing repositories from the catalog into the sibling folder layout
+1. Clones missing backend and frontend repositories from their `dev` branches (unless `-Branch` overrides them), and other repositories from their configured default branch, into the sibling folder layout
    (existing repositories and dirty worktrees are preserved).
 2. Copies `.env.example` to `.env` and generates random local secrets.
 3. Generates missing per-service `.env` files for direct host development
@@ -375,9 +375,7 @@ See [docs/repositories/workflow.md](./docs/repositories/workflow.md).
   the corresponding `*_PORT` value in `.env`.
 - **Private npm package build errors:** export a GitHub Packages token with
   `read:packages` as `NODE_AUTH_TOKEN`; never commit it.
-- **Notification service exits at startup:** it requires non-empty
-  `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`; local
-  Compose supplies Mailpit defaults. For host runs use `localhost:1025`.
+- **Notification email delivery is disabled:** SMTP is optional. Without a verified SMTP configuration, the service still starts and processes SMS while leaving the email queue unconsumed. Local Compose supplies Mailpit defaults; for host runs use `localhost:1025`.
 - **Store/Admin gRPC or TLS errors:** Compose sets `NODE_ENV=development`,
   `ADMIN_GRPC_ADDRESS=nova-admin-service:50052`, `GRPC_PORT=50052`,
   `GRPC_BIND_ADDRESS=0.0.0.0`. In production, provide base64 TLS
