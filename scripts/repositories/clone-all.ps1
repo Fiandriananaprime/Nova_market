@@ -47,8 +47,9 @@ foreach ($item in $selectedRepositories) {
     }
 
     $gitArguments = @('clone')
-    if ($Branch) {
-        $gitArguments += @('--branch', $Branch)
+    $cloneBranch = if ($Branch) { $Branch } elseif ($item.Branch) { $item.Branch } else { $null }
+    if ($cloneBranch) {
+        $gitArguments += @('--branch', $cloneBranch)
     }
     $gitArguments += @($item.Url, $target)
     & git @gitArguments
