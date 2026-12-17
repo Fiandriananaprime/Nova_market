@@ -1,8 +1,9 @@
-# NovaMarket Architecture Overview
+# Architecture Overview
 
 NovaMarket is a multi-vendor marketplace split into role-specific frontends,
-an API gateway, independently owned backend services, shared packages, and
-local development infrastructure.
+one public API gateway, independently owned backend services, shared packages,
+and local development infrastructure. See the root [README](../../README.md)
+for setup commands and the verified status.
 
 ```mermaid
 flowchart LR
@@ -20,62 +21,82 @@ flowchart LR
     Gateway --> Delivery[Delivery]
     Gateway --> AdminService[Admin]
     Gateway --> Notification[Notification]
+    Gateway -. optional .-> Export[Export service]
+    Order --> Product
     Order --> Payment
     Order --> Delivery
     Services[Backend services] --> Postgres[(PostgreSQL databases)]
     Services --> Redis[(Redis)]
     Services --> RabbitMQ[(RabbitMQ)]
+    Notification --> Mailpit[(Mailpit SMTP)]
+    Analytics[Analytics scaffold] -.-> Timescale[(TimescaleDB)]
 ```
 
-The diagram shows the documented ownership and current Compose dependencies;
-it is not a complete runtime trace of every request or event.
+The diagram shows service ownership and Compose dependencies; it is not a
+complete runtime trace of every request or event.
 
 ## Service ownership
 
-- Authentication owns login, sessions, verification, and two-factor
-  authentication.
-- User owns user profiles and user-managed settings.
-- Product owns catalogue, inventory, promotions, and reviews.
-- Store owns seller stores and categories.
-- Order owns carts, checkout, orders, and order status.
-- Payment owns payment methods, provider transactions, and payouts.
-- Delivery owns delivery agents, assignments, delivery states, and tracking.
-- Notification owns notification delivery.
-- Admin owns seller application review and platform administration.
-- Analytics owns analytics aggregates.
-- Export service and its worker own personal-data export jobs and streaming.
+- **Authentication** owns login, sessions, verification, password reset and
+  two-factor authentication.
+- **User** owns profiles, addresses, and user-managed settings.
+- **Product** owns catalogue, inventory, promotions, reviews and category
+  lookups; exposes Product gRPC and consumes Store category gRPC.
+- **Store** owns seller stores and categories; exposes Store gRPC and calls
+  Admin gRPC for seller business data.
+- **Order** owns carts, checkout, orders and order status; exposes buyer-details
+  gRPC (port 9094).
+- **Payment** owns payment methods, provider transactions, refunds and payouts;
+  talks to MVola/Orange/Stripe adapters and the local mock provider.
+- **Delivery** owns delivery agents, assignments, delivery states, Redis
+  caching and tracking WebSockets; exposes delivery-details gRPC (port 9096).
+- **Notification** owns asynchronous notification delivery over email (SMTP),
+  SMS/phone and push channels.
+- **Admin** owns seller application review and platform administration;
+  exposes the Admin gRPC server (port 50052) and consumes Store/User data.
+- **Analytics** is a planned Python/FastAPI service; currently only an empty
+  scaffold (`src/main.py` is 0 bytes, package discovery expects `app*`).
+- **Export service + worker** own personal-data export jobs and streaming ZIP
+  generation to private Firebase Storage (optional `export` Compose profile).
 
-The services communicate through the gateway-facing HTTP APIs and existing
-internal HTTP, gRPC, and RabbitMQ integrations. Each service retains ownership
-of its data; the shared PostgreSQL container creates separate service
-databases rather than cross-service relations.
+Each service owns its data; one local PostgreSQL container creates separate
+service databases rather than cross-service relations. See
+[system-architecture.md](./system-architecture.md) and
+[deployment-architecture.md](./deployment-architecture.md).
 
-## Important request flows
+## Request and event flows
 
-- **Authentication:** public requests enter through the API Gateway, which
-  forwards authentication and session requests to Auth. User/profile data
-  remains owned by User rather than Auth.
-- **Checkout and payment:** the Gateway forwards checkout to Order. Order
-  persists the order before initiating payment through Payment. Provider
-  callbacks and authenticated webhooks update payment state through the
-  internal order callback.
-- **Delivery:** seller/admin confirmation registers shippable orders with
-  Delivery. Pickup orders do not create delivery records. Delivery `processing`
-  maps to order `out_of_delivery`; `delivered` maps to order `delivered`.
-  Delivery `failed` and `cancelled` do not map to an order status.
+- **Authentication:** public requests enter the API Gateway, which forwards
+  authentication/session requests to Auth. User/profile data remains owned by
+  User.
+- **Checkout and payment:** Gateway forwards checkout to Order. Order persists
+  orders and snapshots products through Product gRPC. Order initiates payment
+  through Payment's internal endpoint; provider callbacks/webhooks update
+  Payment and Payment notifies Order. Local mock provider and generated
+  callback tokens are used by default.
+- **Delivery:** seller/admin actions register shippable orders with Delivery
+  (`POST /internal/orders/{orderId}/register`, token protected). Pickup orders
+  do not create delivery records. Delivery `processing` maps to order
+  `out_of_delivery`; `delivered` maps to `delivered`; `failed` and `cancelled`
+  do not map to an order status. Tracking WebSocket/read APIs live in Delivery.
+- **Notifications:** RabbitMQ channels (`nova.notification.email`,
+  `nova.notification.phone`, `nova.notification.push` on `nova.events`) feed
+  Notification; local Mailpit captures e-mail and MockMobileProvider captures
+  SMS verification (WebSocket).
 
-These are the established service ownership flows. The API and event snapshots
-below still need endpoint-by-endpoint and producer/consumer validation before
-they can be treated as complete executable contracts.
+These flows reflect service ownership and current contracts. Endpoint-level
+details remain in the owning repository and snapshots; they are not a complete
+executable validation until the stack is run end-to-end.
 
 ## Local topology
 
-`docker-compose.yml` provisions PostgreSQL, Redis, RabbitMQ, backend services,
-the gateway, three role-specific web frontends, and the MockWallet UI and
-MockMobileProvider. `docker-compose.dev.yml` overlays source mounts for
-selected Node.js and Spring services. The Compose files are
-configuration-validated but the complete image build and end-to-end startup
-have not yet been verified.
+`docker-compose.yml` provisions PostgreSQL, TimescaleDB, Redis, RabbitMQ,
+Mailpit, backend services, the gateway, three role-specific web frontends, and
+the MockWallet UI and MockMobileProvider. `docker-compose.dev.yml` overlays
+source mounts for Node.js and Spring services and disables production-only TLS
+requirements for local development. `docker-compose.test.yml` provides isolated
+test dependencies on shifted host ports.
 
-See the [repository inventory](../repositories/README.md) for observed stacks,
-README availability, and local test commands.
+The default Compose model uses the sibling repository layout from the catalog.
+It is configuration-validated; full image builds and end-to-end startup require
+a running Docker daemon. See [../repositories/README.md](../repositories/README.md).
