@@ -8,24 +8,24 @@ BRANCH=""
 SELECTED=()
 
 CATALOG=$(cat <<'EOF'
-nova-auth-service|nova_auth_service|https://github.com/Fiandriananaprime/nova-auth-service.git
-Nova_user_service|Nova_user_service|https://github.com/Fiandriananaprime/Nova_user_service.git
-Nova_product_service|Nova_product_service|https://github.com/Fiandriananaprime/Nova_product_service.git
-Nova_store_service|Nova_store_service|https://github.com/Fiandriananaprime/Nova_store_service.git
-Nova_order_service|Nova_order_service|https://github.com/Fiandriananaprime/Nova_order_service.git
-Nova_payment_service|Nova_payment_service|https://github.com/Fiandriananaprime/Nova_payment_service.git
-Nova_delivery_service|Nova_delivery_service|https://github.com/Fiandriananaprime/Nova_delivery_service.git
-Nova_notification_service|Nova_notification_service|https://github.com/Fiandriananaprime/Nova_notification_service.git
-nova_admin_service|nova_admin_service|https://github.com/Fiandriananaprime/nova_admin_service.git
-Nova_analytics_service|Nova_analytics_service|https://github.com/Fiandriananaprime/Nova_analytics_service.git
-Nova-api-gateway|NovaApiGateway|https://github.com/Fiandriananaprime/Nova-api-gateway.git
-Nova-Market-Buyer|Nova-Market-Buyer|https://github.com/Fiandriananaprime/Nova-Market-Buyer.git
-Nova_Market_Seller|Nova-Market-Seller|https://github.com/Fiandriananaprime/Nova_Market_Seller.git
-Nova_Market|Nova-Market-Admin|https://github.com/Fiandriananaprime/Nova_Market.git
+nova-auth-service|nova_auth_service|https://github.com/Fiandriananaprime/nova-auth-service.git|dev
+Nova_user_service|Nova_user_service|https://github.com/Fiandriananaprime/Nova_user_service.git|dev
+Nova_product_service|Nova_product_service|https://github.com/Fiandriananaprime/Nova_product_service.git|dev
+Nova_store_service|Nova_store_service|https://github.com/Fiandriananaprime/Nova_store_service.git|dev
+Nova_order_service|Nova_order_service|https://github.com/Fiandriananaprime/Nova_order_service.git|dev
+Nova_payment_service|Nova_payment_service|https://github.com/Fiandriananaprime/Nova_payment_service.git|dev
+Nova_delivery_service|Nova_delivery_service|https://github.com/Fiandriananaprime/Nova_delivery_service.git|dev
+Nova_notification_service|Nova_notification_service|https://github.com/Fiandriananaprime/Nova_notification_service.git|dev
+nova_admin_service|nova_admin_service|https://github.com/Fiandriananaprime/nova_admin_service.git|dev
+Nova_analytics_service|Nova_analytics_service|https://github.com/Fiandriananaprime/Nova_analytics_service.git|dev
+Nova-api-gateway|NovaApiGateway|https://github.com/Fiandriananaprime/Nova-api-gateway.git|dev
+Nova-Market-Buyer|Nova-Market-Buyer|https://github.com/Fiandriananaprime/Nova-Market-Buyer.git|dev
+Nova_Market_Seller|Nova-Market-Seller|https://github.com/Fiandriananaprime/Nova_Market_Seller.git|dev
+Nova_Market_admin|Nova-Market-Admin|https://github.com/Fiandriananaprime/Nova_Market_admin.git|dev
 novamarket-service-core|novamarket-service-core|https://github.com/Fiandriananaprime/novamarket-service-core.git
 nova_grpc|nova_grpc|https://github.com/Fiandriananaprime/nova_grpc.git
 Nova_api_type|Nova_api_type|https://github.com/Fiandriananaprime/Nova_api_type.git
-MockMobileProvider|MockProvider/mock-mobile-money-service|https://github.com/Fiandriananaprime/MockMobileProvider.git
+MockMobileProvider|MockProvider/mock-mobile-money-service|https://github.com/Fiandriananaprime/MockMobileProvider.git|dev
 MockWallet|frontProvider|https://github.com/Fiandriananaprime/MockWallet.git
 novamarket-data-export-worker|novamarket-data-export-worker|https://github.com/Fiandriananaprime/Nova_dataExport_Worker.git
 EOF
@@ -42,7 +42,7 @@ done
 
 mkdir -p "$DESTINATION"
 cloned=0; skipped=0; failed=0
-while IFS='|' read -r name dir url; do
+while IFS='|' read -r name dir url default_branch; do
   [ -z "$name" ] && continue
   if [ "${#SELECTED[@]}" -gt 0 ]; then
     match=0
@@ -64,7 +64,8 @@ while IFS='|' read -r name dir url; do
   fi
   mkdir -p "$(dirname "$target")"
   args=(clone)
-  if [ -n "$BRANCH" ]; then args+=(--branch "$BRANCH"); fi
+  clone_branch="${BRANCH:-${default_branch:-}}"
+  if [ -n "$clone_branch" ]; then args+=(--branch "$clone_branch"); fi
   if git "${args[@]}" "$url" "$target"; then
     echo "CLONE $name -> $target"
     cloned=$((cloned + 1))
