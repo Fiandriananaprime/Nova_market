@@ -515,7 +515,6 @@ services:
   nova-buyer-frontend:
     build:
       context: ../Nova-Market-Buyer
-      dockerfile: ../Nova_infrastructure/docker/buyer-frontend.Dockerfile
       args:
         VITE_API_URL: http://localhost:${GATEWAY_PORT:-3000}
         VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-}
