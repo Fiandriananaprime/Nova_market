@@ -61,6 +61,6 @@ sequenceDiagram
 
 No production or seeded accounts are required by infrastructure. Create test
 accounts through the Buyer/Seller/Admin UI or the Auth API. Do not reuse
-credentials from staging/production. See Auth README snapshot and
-`docs/specs/http/nova-auth-service-openapi.yaml` for exact request/response
-schemas, status codes and cookie headers.
+credentials from staging/production. See the Auth service README and canonical
+`nova_auth_service/openapi.yaml` for exact request/response schemas, status
+codes and cookie headers.

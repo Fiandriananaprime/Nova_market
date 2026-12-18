@@ -1,0 +1,27 @@
+rules_version = '2';
+// Firebase Storage rules for NovaMarket product images.
+// Public product images are readable; sellers can only write inside their own
+// store folder. Authentication must carry role/storeId claims (custom token).
+// Private seller/export documents are not stored under public product paths.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /stores/{storeId}/products/{imageId} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.token.role == 'seller'
+        && request.auth.token.storeId == storeId
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|heic|heif)');
+      allow delete: if request.auth != null
+        && request.auth.token.role == 'seller'
+        && request.auth.token.storeId == storeId;
+    }
+
+    // Everything else is private and only accessible through backend services
+    // using the Firebase Admin SDK.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
