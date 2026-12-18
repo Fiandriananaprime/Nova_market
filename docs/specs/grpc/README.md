@@ -1,22 +1,19 @@
-# gRPC Contract Snapshots
+# gRPC Contracts
 
-Proto files were copied from the owning local repositories on **2026-12-16**,
-preserving their source paths. The snapshot layout intentionally keeps
-same-named files from different services separate because some definitions
-differ.
+The canonical protobuf definitions live only in `nova_grpc/proto` and are
+published through `@Fiandriananaprime/nova_grpc` (current version `0.6.1`,
+with `proto-baseline.json` enforcing backwards compatibility).
 
-| Source | Snapshot directory |
-|---|---|
-| `nova_grpc/proto` | [nova_grpc/proto](./nova_grpc/proto/) |
-| `Nova_store_service/src/client/grpc/proto` | [Nova_store_service](./Nova_store_service/src/client/grpc/proto/) |
-| `Nova_order_service/proto` | [Nova_order_service](./Nova_order_service/proto/) |
-| `nova_admin_service/src/grpc/proto` | [nova_admin_service](./nova_admin_service/src/grpc/proto/) |
-| `Nova_product_service/src/client/grpc/proto` | [Nova_product_service](./Nova_product_service/src/client/grpc/proto/) |
-| `Nova_user_service/src/client/grpc/proto` | [Nova_user_service](./Nova_user_service/src/client/grpc/proto/) |
-| `Nova_delivery_service/src/main/proto` | [Nova_delivery_service](./Nova_delivery_service/src/main/proto/) |
+TypeScript services resolve proto files from the shared package. They must not
+keep local copies. The Java services (`Nova_order_service`,
+`Nova_delivery_service`) generate their stubs from the canonical definitions;
+their build-time copies must stay byte-identical with `nova_grpc/proto`.
 
-`seller.proto` in the Store and Admin services and `category-spec.proto` in
-the Store and Product services were byte-identical at synchronization time.
-The `user-details.proto` files were not identical across services. No
-canonical replacement or compatibility change was made; service owners remain
-authoritative for their copies.
+No protobuf contract snapshots are stored in this repository. Validate the
+canonical contracts with:
+
+```bash
+python scripts/validation/validate_specs.py
+```
+
+See the `nova_grpc` README for the list of services and messages.

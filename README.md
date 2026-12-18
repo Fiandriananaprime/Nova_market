@@ -146,10 +146,12 @@ foreign keys are created. The local init script (`postgres/init.sql`) creates:
 
 - **HTTP:** browsers use only the API Gateway. Gateway validates cookies,
   CSRF, rate limits, and forwards trusted identity headers plus the shared
-  internal-service token to internal services. Snapshots of all service
-  OpenAPI files are in [docs/specs/http](./docs/specs/http/README.md)
-  (OpenAPI 3.0.3 as declared by source; 10 files, 313 paths, 317 operations).
-- **gRPC:** internal gRPC contracts are centralized in
+  internal-service token to internal services. Canonical OpenAPI files live in
+  each owning repository (gateway contract in `NovaApiGateway/openapi.yaml`,
+  generated shared types in `@Fiandriananaprime/nova_api_type`); see
+  [docs/specs/http](./docs/specs/http/README.md).
+- **gRPC:** internal gRPC contracts are centralized in the `nova_grpc` package
+  (`nova_grpc/proto`, published as `@Fiandriananaprime/nova_grpc`); see
   [docs/specs/grpc](./docs/specs/grpc/README.md). Known endpoints:
   ProductService on Product (:50051), CategoryService/CategorySpecService,
   SellerBusinessService on Admin (:50052), BuyerDetailsService on Order
@@ -290,7 +292,7 @@ Optional `export` profile (needs Firebase credentials and a `GOOGLE_APPLICATION_
 | PostgreSQL | localhost:5432 |
 | TimescaleDB | localhost:5433 |
 | Redis | localhost:6379 |
-| OpenAPI specs | `docs/specs/http/` (not served by a docs server) |
+| OpenAPI contracts | canonical `openapi.yaml` in each owning repository (see `docs/specs/http/README.md`) |
 
 Docker service names (e.g. `postgres`, `rabbitmq`, `redis`, `nova-auth-service`)
 are used for container-to-container DNS; host ports are configurable in `.env`.
